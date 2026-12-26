@@ -9,17 +9,19 @@ const maximumDisplay = document.getElementById("maximum");
 const temperatures = [];
 const MAX_READINGS = 60;
 
-let simulatedTemperature = 42.0;
-
-// Generate simulated readings until the Pi collector is connected
-function getTemperature() {
-    simulatedTemperature += (Math.random() - 0.5) * 1.2;
-    simulatedTemperature = Math.max(
-        38,
-        Math.min(55, simulatedTemperature)
+// Retrieve live CPU temperature from the C++ API
+async function getTemperature() {
+    const response = await fetch(
+        `http://${window.location.hostname}:8080/temperature`
     );
 
-    return simulatedTemperature;
+    if (!response.ok) {
+        throw new Error("Temperature request failed");
+    }
+
+    const data = await response.json();
+
+    return data.temperature;
 }
 
 // Smooth readings using a 3-point moving average
@@ -118,8 +120,8 @@ function drawGraph() {
 }
 
 // Update dashboard once per second
-function updateDashboard() {
-    const temperature = getTemperature();
+async function updateDashboard() {
+    const temperature = await getTemperature();
 
     temperatures.push(temperature);
 

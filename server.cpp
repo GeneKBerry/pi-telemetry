@@ -7,6 +7,7 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <unistd.h>
+#include <sys/time.h>
 
 // Read PiBerry's CPU temperature in Celsius
 double readTemperature() {
@@ -69,6 +70,15 @@ int main() {
         }
 
         // Read the HTTP request
+
+        // Set a receive timeout of 2 seconds
+        timeval timeout{};
+        timeout.tv_sec = 2;
+        timeout.tv_usec = 0;
+
+        setsockopt(clientSocket, SOL_SOCKET, SO_RCVTIMEO,
+            &timeout, sizeof(timeout));
+
         char buffer[2048] = {};
         ssize_t bytesRead = recv(
             clientSocket, buffer, sizeof(buffer) - 1, 0

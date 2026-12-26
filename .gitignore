@@ -9,4 +9,6 @@
 build/
 
 /dashboard
+/collector
+/server
 .vscode/

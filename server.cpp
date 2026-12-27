@@ -23,6 +23,70 @@ double readTemperature() {
     return raw / 1000.0;
 }
 
+// Store cumulative CPU time counters
+struct CpuStats {
+    unsigned long long idle;
+    unsigned long long total;
+};
+
+// Read cumulative CPU statistics from the Linux kernel
+bool readCpuStats(CpuStats& stats) {
+    std::ifstream file("/proc/stat");
+
+    std::string cpu;
+    unsigned long long user, nice, system, idle;
+    unsigned long long iowait, irq, softirq, steal;
+
+    if (!(file >> cpu >> user >> nice >> system
+               >> idle >> iowait >> irq >> softirq >> steal)
+        || cpu != "cpu") {
+        std::cerr << "Cannot read CPU statistics\n";
+        return false;
+    }
+
+    stats.idle = idle + iowait;
+
+    stats.total = user + nice + system + idle
+                + iowait + irq + softirq + steal;
+
+    return true;
+}
+
+// Calculate CPU utilization between consecutive measurements
+double calculateCpuUsage() {
+    static CpuStats previous{};
+    static bool initialized = false;
+
+    CpuStats current{};
+
+    if (!readCpuStats(current)) {
+        return -1.0;
+    }
+
+    if (!initialized) {
+        previous = current;
+        initialized = true;
+        return -1.0;
+    }
+
+    if (current.total <= previous.total ||
+        current.idle < previous.idle) {
+        previous = current;
+        return -1.0;
+    }
+
+    unsigned long long totalDelta = current.total - previous.total;
+    unsigned long long idleDelta = current.idle - previous.idle;
+
+    previous = current;
+
+    if (idleDelta > totalDelta) {
+        return -1.0;
+    }
+
+    return 100.0 * (totalDelta - idleDelta) / totalDelta;
+}
+
 // Read a static file and construct an HTTP response
 std::string serveFile(const std::string& path,
                       const std::string& contentType) {
@@ -148,7 +212,8 @@ int main() {
         }
 
         // Reject unsupported requests
-        if (method != "GET" || path != "/temperature") {
+        if (method != "GET" ||
+            (path != "/temperature" && path != "/telemetry")) {
             const std::string response =
                 "HTTP/1.1 404 Not Found\r\n"
                 "Content-Length: 0\r\n"
@@ -168,9 +233,19 @@ int main() {
 
         if (temperature < 0) {
             body = "{\"error\":\"Sensor unavailable\"}";
+        } else if (path == "/telemetry") {
+            double cpuUsage = calculateCpuUsage();
+
+            body = "{\"temperature\":" +
+                std::to_string(temperature) +
+                ",\"cpu_usage\":" +
+                (cpuUsage < 0.0
+                    ? "null"
+                    : std::to_string(cpuUsage)) +
+                "}";
         } else {
             body = "{\"temperature\":" +
-                   std::to_string(temperature) + "}";
+                std::to_string(temperature) + "}";
         }
 
         // Build the HTTP response

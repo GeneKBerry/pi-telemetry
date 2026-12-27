@@ -15,15 +15,28 @@ function setStatus(state) {
 
 // Retrieve live CPU temperature from the C++ API
 async function getTemperature() {
-    const response = await fetch("/temperature");
+    const controller = new AbortController();
 
-    if (!response.ok) {
-        throw new Error("Temperature request failed");
+    const timeout = setTimeout(() => {
+        controller.abort();
+    }, 3000);
+
+    try {
+        const response = await fetch("/temperature", {
+            signal: controller.signal
+        });
+
+        if (!response.ok) {
+            throw new Error("Temperature request failed");
+        }
+
+        const data = await response.json();
+
+        return data.temperature;
+
+    } finally {
+        clearTimeout(timeout);
     }
-
-    const data = await response.json();
-
-    return data.temperature;
 }
 
 // Smooth readings using a 3-point moving average

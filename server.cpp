@@ -1,6 +1,7 @@
 
 #include <iostream>
 #include <fstream>
+#include <sstream>
 #include <string>
 #include <cstring>
 #include <csignal>
@@ -20,6 +21,31 @@ double readTemperature() {
     }
 
     return raw / 1000.0;
+}
+
+// Read a static file and construct an HTTP response
+std::string serveFile(const std::string& path,
+                      const std::string& contentType) {
+
+    std::ifstream file(path, std::ios::binary);
+
+    if (!file) {
+        return "HTTP/1.1 404 Not Found\r\n"
+               "Content-Length: 0\r\n"
+               "Connection: close\r\n\r\n";
+    }
+
+    std::ostringstream contents;
+    contents << file.rdbuf();
+
+    std::string body = contents.str();
+
+    return std::string("HTTP/1.1 200 OK\r\n") +
+           "Content-Type: " + contentType + "\r\n" +
+           "Content-Length: " +
+           std::to_string(body.size()) + "\r\n" +
+           "Connection: close\r\n\r\n" +
+           body;
 }
 
 int main() {
@@ -53,6 +79,7 @@ int main() {
         return 1;
     }
 
+    // Listen for incoming connections
     if (listen(serverSocket, 5) < 0) {
         perror("listen");
         close(serverSocket);
@@ -69,16 +96,15 @@ int main() {
             continue;
         }
 
-        // Read the HTTP request
-
         // Set a receive timeout of 2 seconds
         timeval timeout{};
         timeout.tv_sec = 2;
         timeout.tv_usec = 0;
 
         setsockopt(clientSocket, SOL_SOCKET, SO_RCVTIMEO,
-            &timeout, sizeof(timeout));
+                   &timeout, sizeof(timeout));
 
+        // Read the HTTP request
         char buffer[2048] = {};
         ssize_t bytesRead = recv(
             clientSocket, buffer, sizeof(buffer) - 1, 0
@@ -89,10 +115,40 @@ int main() {
             continue;
         }
 
-        // Only respond to GET /temperature
+        // Parse the HTTP request
         std::string request(buffer, bytesRead);
+        std::istringstream requestStream(request);
 
-        if (request.rfind("GET /temperature ", 0) != 0) {
+        std::string method;
+        std::string path;
+        std::string version;
+
+        requestStream >> method >> path >> version;
+
+        // Route requests for static web files
+        std::string fileResponse;
+
+        if (method == "GET" && (path == "/" || path == "/index.html")) {
+            fileResponse = serveFile("Web/index.html", "text/html");
+        }
+        else if (method == "GET" && path == "/style.css") {
+            fileResponse = serveFile("Web/style.css", "text/css");
+        }
+        else if (method == "GET" && path == "/dashboard.js") {
+            fileResponse = serveFile("Web/dashboard.js", "application/javascript");
+        }
+
+        // Send static file response
+        if (!fileResponse.empty()) {
+            send(clientSocket, fileResponse.c_str(),
+                 fileResponse.size(), MSG_NOSIGNAL);
+
+            close(clientSocket);
+            continue;
+        }
+
+        // Reject unsupported requests
+        if (method != "GET" || path != "/temperature") {
             const std::string response =
                 "HTTP/1.1 404 Not Found\r\n"
                 "Content-Length: 0\r\n"
@@ -100,10 +156,12 @@ int main() {
 
             send(clientSocket, response.c_str(),
                  response.size(), MSG_NOSIGNAL);
+
             close(clientSocket);
             continue;
         }
 
+        // Retrieve the CPU temperature
         double temperature = readTemperature();
 
         std::string body;

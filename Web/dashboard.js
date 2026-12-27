@@ -11,9 +11,7 @@ const MAX_READINGS = 60;
 
 // Retrieve live CPU temperature from the C++ API
 async function getTemperature() {
-    const response = await fetch(
-        `http://${window.location.hostname}:8080/temperature`
-    );
+    const response = await fetch("/temperature");
 
     if (!response.ok) {
         throw new Error("Temperature request failed");

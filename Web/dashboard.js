@@ -1,13 +1,17 @@
-
 const canvas = document.getElementById("temperatureChart");
 const ctx = canvas.getContext("2d");
-
 const temperatureDisplay = document.getElementById("temperature");
 const minimumDisplay = document.getElementById("minimum");
 const maximumDisplay = document.getElementById("maximum");
-
+const statusDisplay = document.getElementById("status");
 const temperatures = [];
 const MAX_READINGS = 60;
+
+// Update the connection status indicator
+function setStatus(state) {
+    statusDisplay.textContent = state.toUpperCase();
+    statusDisplay.className = state;
+}
 
 // Retrieve live CPU temperature from the C++ API
 async function getTemperature() {
@@ -118,25 +122,40 @@ function drawGraph() {
 }
 
 // Update dashboard once per second
+// Update dashboard and handle connection errors
 async function updateDashboard() {
-    const temperature = await getTemperature();
+    try {
+        const temperature = await getTemperature();
 
-    temperatures.push(temperature);
+        if (!Number.isFinite(temperature)) {
+            throw new Error("Invalid temperature reading");
+        }
 
-    if (temperatures.length > MAX_READINGS) {
-        temperatures.shift();
+        temperatures.push(temperature);
+
+        if (temperatures.length > MAX_READINGS) {
+            temperatures.shift();
+        }
+
+        temperatureDisplay.textContent = temperature.toFixed(2);
+        minimumDisplay.textContent =
+            Math.min(...temperatures).toFixed(2);
+        maximumDisplay.textContent =
+            Math.max(...temperatures).toFixed(2);
+
+        drawGraph();
+        setStatus("live");
+
+    } catch (error) {
+        setStatus("offline");
+        temperatureDisplay.textContent = "--";
+        console.error("Telemetry error:", error);
+
+    } finally {
+        setTimeout(updateDashboard, 1000);
     }
-
-    temperatureDisplay.textContent = temperature.toFixed(2);
-    minimumDisplay.textContent =
-        Math.min(...temperatures).toFixed(2);
-    maximumDisplay.textContent =
-        Math.max(...temperatures).toFixed(2);
-
-    drawGraph();
 }
 
 window.addEventListener("resize", drawGraph);
 
 updateDashboard();
-setInterval(updateDashboard, 1000);

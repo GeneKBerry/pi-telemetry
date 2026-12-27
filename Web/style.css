@@ -35,12 +35,25 @@ footer {
 }
 
 #status {
-    background: #78350f;
-    color: #fcd34d;
     padding: 10px 16px;
     border-radius: 20px;
     font-size: 12px;
     font-weight: bold;
+}
+
+#status.connecting {
+    background: #78350f;
+    color: #fcd34d;
+}
+
+#status.live {
+    background: #14532d;
+    color: #86efac;
+}
+
+#status.offline {
+    background: #7f1d1d;
+    color: #fca5a5;
 }
 
 .stats {

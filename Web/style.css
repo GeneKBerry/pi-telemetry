@@ -58,7 +58,7 @@ footer {
 
 .stats {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 20px;
     margin-bottom: 24px;
 }
@@ -69,6 +69,10 @@ footer {
     border: 1px solid #334155;
     border-radius: 12px;
     padding: 24px;
+}
+
+.chart-card {
+    margin-bottom: 24px;
 }
 
 .stat-card h2 {
@@ -110,7 +114,8 @@ footer {
     font-size: 13px;
 }
 
-#temperatureChart {
+#temperatureChart,
+#cpuChart {
     width: 100%;
     height: 360px;
     display: block;
@@ -120,6 +125,12 @@ footer {
     text-align: center;
     margin-top: 24px;
     font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
 }
 
 @media (max-width: 700px) {

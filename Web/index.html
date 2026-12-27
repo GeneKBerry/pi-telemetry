@@ -44,6 +44,14 @@
                 </div>
                 <p>Highest recorded temperature</p>
             </div>
+            <div class="stat-card">
+                <h2>CPU Utilization</h2>
+                <div class="reading">
+                    <span id="cpuUsage">--</span>
+                    <span class="unit">%</span>
+                </div>
+                <p>Aggregate CPU utilization</p>
+            </div>
         </section>
 
         <section class="chart-card">
@@ -53,6 +61,15 @@
             </div>
 
             <canvas id="temperatureChart"></canvas>
+        </section>
+
+        <section class="chart-card">
+            <div class="chart-header">
+                <h2>CPU Utilization History</h2>
+                <span>Last 60 readings</span>
+            </div>
+
+            <canvas id="cpuChart"></canvas>
         </section>
 
         <footer>

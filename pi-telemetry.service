@@ -1,0 +1,14 @@
+[Unit]
+Description=PiBerry Telemetry HTTP Server
+After=network.target
+
+[Service]
+Type=simple
+User=bigrigberry
+WorkingDirectory=/home/bigrigberry/pi-telemetry
+ExecStart=/home/bigrigberry/pi-telemetry/server
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
